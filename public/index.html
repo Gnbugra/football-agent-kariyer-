@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111a17">
+  <title>Football Agent · Menajerlik</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#home"><span class="mark">FA</span><span>Football Agent<small>Menajerlik</small></span></a>
+      <nav aria-label="Oyun menüsü">
+        <a href="#home">Ajans merkezi</a>
+        <a href="#scout">Oyuncu keşfi</a>
+        <a href="#squad">Portföyüm</a>
+        <a href="#loans">Kiralık listesi</a>
+        <a href="#clubs">Kulüpler</a>
+        <a href="#leagues">Ligler</a>
+        <a href="#cups">Kupalar</a>
+        <a href="#archive">Maç arşivi</a>
+        <a href="#awards">Sezon ödülleri</a>
+        <a href="#coaches">Teknik direktörler</a>
+        <a href="#office">Ofis</a>
+        <a href="#agencies">Ajanslar</a>
+        <a href="#federations">Federasyonlar</a>
+        <a href="#news">Haberler</a>
+        <a href="#extras">Diğer</a>
+        <a href="#help">Oyun rehberi</a>
+      </nav>
+      <details class="settings">
+        <summary>Kariyer ayarları</summary>
+        <label for="dataset">Oyuncu veritabanı</label>
+        <select id="dataset">
+          <option value="Players2">2026 kadroları</option>
+          <option value="Players25">2025 kadroları</option>
+          <option value="Players24">2024 kadroları</option>
+        </select>
+        <label for="career-difficulty">Yeni kariyer zorluğu</label>
+        <select id="career-difficulty">
+          <option value="normal">Normal</option>
+          <option value="hard">Zor</option>
+        </select>
+        <label for="guide-language">APK rehberi dili</label>
+        <select id="guide-language">
+        <option value="tr">Türkçe</option>
+        <option value="en">English</option>
+        <option value="ar">العربية</option>
+        <option value="ch">中文</option>
+        <option value="cs">Čeština</option>
+        <option value="de">Deutsch</option>
+        <option value="el">Ελληνικά</option>
+        <option value="es">Español</option>
+        <option value="fa">فارسی</option>
+        <option value="fr">Français</option>
+        <option value="hi">हिन्दी</option>
+        <option value="hu">Magyar</option>
+        <option value="id">Indonesia</option>
+        <option value="it">Italiano</option>
+        <option value="jp">日本語</option>
+        <option value="ko">한국어</option>
+        <option value="ms">Melayu</option>
+        <option value="nl">Nederlands</option>
+        <option value="po">Polski</option>
+        <option value="pt">Português</option>
+        <option value="ro">Română</option>
+        <option value="ru">Русский</option>
+        <option value="th">ไทย</option>
+        <option value="uk">Українська</option>
+        <option value="vi">Tiếng Việt</option>
+        </select>
+        <button id="restart">Yeni kariyer</button>
+      </details>
+    </aside>
+    <main>
+      <header class="topbar"><div id="status"></div><button id="advance" class="primary" disabled>Haftayı ilerlet →</button></header>
+      <div id="notice" role="status" aria-live="polite"></div>
+      <div id="view"><p>Oyun verileri yükleniyor…</p></div>
+    </main>
+  </div>
+  <dialog id="player-dialog" aria-labelledby="player-title"></dialog>
+  <dialog id="event-dialog" aria-labelledby="event-title"></dialog>
+</body>
+</html>

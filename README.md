@@ -2,7 +2,7 @@
 
 [GitHub Pages’te oyna](https://gnbugra.github.io/football-agent-kariyer-/)
 
-Orijinal Android 10.4.27 ana APK’sı ve altı ek paket [GitHub Releases arşivinde](https://github.com/Gnbugra/football-agent-kariyer-/releases/tag/original-android-10.4.27) bulunur. Bu arşiv orijinal sürümdür. Güncel Android projesi `flutter_app/` içindedir ve `public/` kaynaklarını paketler.
+Orijinal Android 10.4.27 ana APK’sı ve altı ek paket [Android arşiv dalında](https://github.com/Gnbugra/football-agent-kariyer-/tree/refs/heads/original-android-10.4.27/android) bulunur. [Yedi paketi ZIP olarak indir](https://github.com/Gnbugra/football-agent-kariyer-/archive/refs/heads/original-android-10.4.27.zip). Bu arşiv orijinal sürümdür. Güncel Android projesi `flutter_app/` içindedir ve `public/` kaynaklarını paketler.
 
 ## Oynamak
 

@@ -15,6 +15,7 @@ const world = { ...fullWorld, ligs: fullWorld.ligs.filter(row => row.id === 7) }
 const inter = world.clubs.find(row => row.id === 3077);
 const { applyLeagueModes, leagueSeason, matchGoals, newCareer, rosterIndex } = await import('football-agent/engine.mjs');
 const { competitionState, simulateLeagues } = await import('football-agent/competitions.mjs');
+const { ensureLeagueRosterCoverage } = await import('football-agent/roster-seeding.mjs');
 const { detailedManagerRecord, managerFor, managerResult, migrateManagerLeagueRecords } = await import('football-agent/coaches.mjs');
 const { coachCareer, coachesView } = await import('football-agent/career-views.mjs');
 const counts = ({games, wins, draws, losses}) => [games,wins,draws,losses];
@@ -35,12 +36,13 @@ function legacyResults(c, weeks) {
 
 test('light matches agree with Serie A standings and reload never double counts', () => {
   let c = fixture();
+  ensureLeagueRosterCoverage(world,c);
   for (let week = 1; week <= 17; week++) {
     c.week = week;
-    simulateLeagues(world,c,new Map());
+    simulateLeagues(world,c,rosterIndex(world,c));
   }
   c = JSON.parse(JSON.stringify(c));
-  simulateLeagues(world,c,new Map()); // same completed match cannot be counted twice
+  simulateLeagues(world,c,rosterIndex(world,c)); // same completed match cannot be counted twice
   c.week = 18;
   const table = leagueSeason(world, 7, 2028, c.week,c).standings;
   assert.equal(table.length,20);
@@ -97,7 +99,8 @@ test('legacy archived light scores are recovered without attributing ambiguous o
 
 test('results stay with match-day manager and cross over into detailed mode without changing old results', () => {
   const c = fixture();
-  simulateLeagues(world,c,new Map());
+  ensureLeagueRosterCoverage(world,c);
+  simulateLeagues(world,c,rosterIndex(world,c));
   const prev = managerFor(world,c,inter);
   const prevCounts=counts(prev);
   const newCoach = {...prev, id:-32, games:0,wins:0,draws:0,losses:0,lightLeague:undefined,

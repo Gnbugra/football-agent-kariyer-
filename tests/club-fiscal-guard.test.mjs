@@ -98,7 +98,7 @@ test('wage relief preserves reserves and only permits one compensated exit per m
  const c=newCareer('Players2',44061);
  const club=world.clubs.find(x=>x.id===3076);
  const info=c.systems.clubRecords[club.id]={cash:10000,weeklyPayroll:160000,finance:plan(),
-   recovery:{active:true,streak:8,weeklyIncome:35000,weeklyGap:125000}};
+   recovery:{active:true,streak:8,weeklyIncome:50000,weeklyGap:125000}};
  const roster=rosterIndex(world,c).get(club.id);
  const candidates=roster.filter(p=>ageAt(c,p)>=23&&canReleaseRotationPlayer(c,club,p,roster));
  assert.ok(candidates.length>=2);

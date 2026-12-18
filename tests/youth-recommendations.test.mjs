@@ -19,7 +19,8 @@ function add(c,p,score,state={}){
  return p;
 }
 const current=(c,players)=>S.youthRecommendations({...full,Players2:players},c);
-const scheduled=()=>{const c=E.newCareer('Players2',44061);c.week=2;return c;};
+const scheduled=()=>{const c=E.newCareer('Players2',44061);c.week=2;
+ c.systems.youthScoutNetwork=[{nation:1,enabled:true,progress:100,updatedAt:2}];return c;};
 test('only free unattached players aged 15–20 inclusive qualify, even without high potential',()=>{
  const c=scheduled();
  const valid=[add(c,player(10,15),65),add(c,player(11,20),61)];
@@ -99,6 +100,7 @@ test('full weekly engine surfaces an actual young player after his contract expi
  const c=E.newCareer('Players2',44061);c.week=13;
  const w=economyWorldForCareer(full,normalizeEconomyWorld(full),c);
  const p=w.Players2.find(x=>E.ageAt(c,x)===18&&x.club>0&&x.poz===3);
+ c.systems.youthScoutNetwork=[{nation:p.nat,enabled:true,progress:100,updatedAt:13}];
  add(c,p,68,{contractUntilTurn:13}); // Mimic a club contract ending this week, no market transfer.
  assert.equal(S.discoveryTerms(c,p),null);
  const after=advanceCareer(w,c);

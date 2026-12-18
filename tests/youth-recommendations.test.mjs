@@ -63,7 +63,7 @@ test('sorts by nearest signing; higher potential never beats a better gap, then 
 test('rechecks displayed recommendations; ignores legacy lists and cycles without inventing players',()=>{
  let c=scheduled();
  const p=add(c,player(10,20),69),q=add(c,player(11,18),60),r=add(c,player(12,19),55);
- const w={...full,Players2:[p,q,r]};
+ const w={...full,pla_names:[],Players2:[p,q,r]};
  c.systems.playerDiscoveries=[{id:p.id},{id:q.id},{id:r.id}];c.systems.scoutReports=[{source:'Existing manual report'}];
  assert.equal(S.youthRecommendations(w,c).length,0);
  c.week=1;assert.equal(S.discoverPlayers(w,c,w.Players2),0);

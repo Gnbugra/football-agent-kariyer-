@@ -100,3 +100,64 @@ test('real weekly career tick increases network at no charge or respect change w
  assert.match(scoutNetworkView(w,c),/20 saygınlık gerekir/);
  assert.match(scoutNetworkView(w,c),/Türkiye/);
 });
+
+test('three new career datasets receive affordable real game-state trials when two ready countries have no prospects',()=>{
+ for(const ds of Object.keys(E.datasets)){
+  let c=E.newCareer(ds,44061);
+  const w=economyWorldForCareer(world,normalizeEconomyWorld(world),c);
+  act(c,'add',tur);act(c,'add',fra);
+  for(let week=1;week<=5;week++){
+   const result=A.advanceCareer(w,c);
+   if(week<5) assert.equal(result.discoveries,0);
+   else assert.equal(result.discoveries,2);
+  }
+  assert.equal(c.week,6);
+  assert.equal(c.respect,10);
+  assert.equal(c.cash,58000);
+  const seen=new Set(), listed=S.youthRecommendations(w,c);
+  assert.equal(listed.length,2);
+  for(const {player,terms} of listed){
+   assert.equal(player.source,'youth-open-trial');
+   assert.equal(E.profile(c,player).club,0);
+   assert.equal(E.playerAgency(c,player),-1);
+   assert.equal(E.clubPlayerRightsValue(c,player),0);
+   assert.equal(E.annualSalary(c,player),0);
+   assert.ok(terms.age>=15&&terms.age<=20&&terms.contacts<=2&&terms.cost<=3600);
+   assert.ok(player.pa<=69);
+   seen.add(player.nat);
+  }
+  assert.deepEqual(seen,new Set([tur,fra]));
+  assert.match(talentsView(w,c),/Yerel seçme adayı \(oyun üretimi\)/);
+  c=save(c);
+  assert.equal(S.discoverPlayers(w,c,E.careerPlayers(w,c)),0);
+  assert.equal(c.systems.youth.filter(p=>p.source==='youth-open-trial').length,2);
+  console.log(ds,'H6',listed.map(({player:p})=>[p.id,p.name,p.nat]));
+ }
+});
+
+test('trials never replace available natural candidates, cannot be farmed by country switching or bankrupt agency',()=>{
+ const c=setup();c.respect=120;c.week=2;
+ const countries=['TUR','FRA','GER','ENG','ESP','ITA'].map(nat);
+ for(const id of countries)assert.equal(act(c,'add',id),'');
+ for(const row of N.scoutNetworkEntries(c))row.progress=100;
+ const real={id:999001,name:'Mevcut genç',age:18,nat:tur,club:0,poz:1,ca:42,pa:52};
+ const w={...world,Players2:[real]};
+ c.players[real.id]={...E.profile(c,real),rival:-1,trust:67};
+ assert.equal(S.discoverPlayers(w,c,E.careerPlayers(w,c)),2);
+ assert.equal(c.systems.youth.filter(p=>p.source==='youth-open-trial').length,1);
+ assert.ok(S.youthRecommendations(w,c).some(v=>v.player.id===real.id));
+ for(const k of [6,10,14,18,22]){
+  for(const p of c.systems.youth.filter(p=>p.source==='youth-open-trial')){
+   c.players[p.id].signed=true;
+  }
+  c.week=k;S.discoverPlayers(w,c,E.careerPlayers(w,c));
+ }
+ assert.equal(c.systems.youth.filter(p=>p.source==='youth-open-trial').length,4);
+ assert.equal(c.systems.youthOpenTrials.nations.includes(tur),false);
+ const old=c.systems.youth.length;
+ c.year++;c.week=2;c.cash=0;
+ c.players[real.id].signed=true;
+ for(const p of c.systems.youth)c.players[p.id].signed=true;
+ assert.equal(S.discoverPlayers(w,c,E.careerPlayers(w,c)),0);
+ assert.equal(c.systems.youth.length,old);
+});

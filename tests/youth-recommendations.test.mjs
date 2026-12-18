@@ -9,7 +9,8 @@ registerHooks({resolve(s,c,n){ return imports[s]?{url:imports[s],shortCircuit:tr
 const full=JSON.parse(gunzipSync(Buffer.from(html.match(/id="offline-data">([^<]+)/)[1], 'base64')))['./world.json'];
 const E=await import('football-agent/engine.mjs');
 const S=await import('football-agent/scouting.mjs');
-const {discoveryPanel}=await import('football-agent/management.mjs');
+const {newsView}=await import('football-agent/management.mjs');
+const {talentsView}=await import('football-agent/talents-view.mjs');
 const {advanceCareer}=await import('football-agent/agency.mjs');
 const {normalizeEconomyWorld,economyWorldForCareer}=await import('football-agent/club-economy.mjs');
 const player=(id,age,pa=30)=>({id,name:'Oyuncu '+id,age,pa,ca:42,club:0,nat:1,poz:1,karakter:'[]',sez_bit:0});
@@ -68,18 +69,18 @@ test('rechecks displayed recommendations; ignores legacy lists and cycles withou
  c.week=2;assert.equal(S.discoverPlayers(w,c,w.Players2),2);
  c=E.restoreCareer(JSON.parse(JSON.stringify(c)));
  assert.equal(S.discoverPlayers(w,c,w.Players2),0);
- let view=discoveryPanel(w,c);
- assert.match(view,/Kulüpsüz · Ajanssız · Ajans tazminatı yok/);
- assert.match(view,/İmzaya 2 puan kaldı · 1 temas/);
+ let view=talentsView(w,c);
+ assert.match(view,/Yetenekler/);
+ assert.match(view,/İmzaya 2 puan · 1 temas/);
  c.players[10].club=8;c.players[11].rival=2;
  assert.equal(S.youthRecommendations(w,c).length,0);
- assert.doesNotMatch(discoveryPanel(w,c),/Oyuncu 10|Oyuncu 11|Oyuncu 12/);
+ assert.doesNotMatch(talentsView(w,c),/Oyuncu 10|Oyuncu 11|Oyuncu 12/);
  c.week=5;assert.equal(S.discoverPlayers(w,c,w.Players2),0);
  c.week=6;assert.equal(S.discoverPlayers(w,c,w.Players2),1);
  assert.deepEqual(S.youthRecommendations(w,c).map(item=>item.player.id),[12]);
  c.week=10;c.players[12].retired=true;
  assert.equal(S.discoverPlayers(w,c,w.Players2),0);
- assert.match(discoveryPanel(w,c),/uygun|koşullara uyan/);
+ assert.match(talentsView(w,c),/Şu an uygun aday yok/);
  assert.deepEqual(c.systems.scoutReports,[{source:'Existing manual report'}]);
  assert.equal(c.systems.youth.length,0);
 });
@@ -90,7 +91,7 @@ test('actual beginning in the three bundled seasons never recommends a rostered 
   c.week=1;advanceCareer(w,c);const after=advanceCareer(w,c);
   assert.equal(after.discoveries,0,dataset);
   assert.equal(c.systems.youthDiscoveryRound.candidates.length,0,dataset);
-  assert.match(discoveryPanel(w,c),/koşullara uyan/);
+  assert.match(talentsView(w,c),/Şu an uygun aday yok/);
  }
 });
 
@@ -105,6 +106,29 @@ test('full weekly engine surfaces an actual young player after his contract expi
  assert.equal(E.playerAgency(c,p),-1);
  assert.equal(after.discoveries,1);
  assert.equal(S.youthRecommendations(w,c)[0].player.id,p.id);
- assert.match(discoveryPanel(w,c),/Profili aç/);
+ assert.match(talentsView(w,c),/data-action="player"/g);
  assert.equal(c.players[p.id].signed,false);
+});
+
+test('talents has dedicated navigation, Turkish scouting columns, and linkable profiles only on its own screen',()=>{
+ const c=scheduled();
+ const a=add(c,{...player(10,20),boy:185,kilo:78,ayak:'Left'},70);
+ const b=add(c,{...player(11,15,99),ayak:'Right'},65);
+ const w={...full,Players2:[a,b]};
+ assert.equal(S.discoverPlayers(w,c,w.Players2),2);
+ const closest=talentsView(w,c), young=talentsView(w,c,'age');
+ assert.ok(closest.indexOf('data-talent-id="10"')<closest.indexOf('data-talent-id="11"'));
+ assert.ok(young.indexOf('data-talent-id="11"')<young.indexOf('data-talent-id="10"'));
+ assert.match(closest,/185.*78/s);
+ assert.match(closest,/>Sol</);
+ assert.match(closest,/>Sağ</);
+ assert.match(closest,/aria-label="Sana Bakışı"/);
+ for(const target of ['#talents','#scout','#office-scouts','#office-staff','#favorites']){
+  assert.ok(closest.includes(`href="${target}"`),target);
+ }
+ assert.match(closest,/action="player" data-id="10"/);
+ c.logs.unshift('2026 · H2 — Ajans ağı, Oyuncu 10 için kulüpsüz genç önerisi gönderdi.');
+ const news=newsView(w,c,{});
+ assert.doesNotMatch(news,/Oyuncu 10|data-talent-id|Gelen futbolcu önerileri/);
+ assert.match(news,/Karar bekleyen olaylar/);
 });

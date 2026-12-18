@@ -1,0 +1,45 @@
+import { PGlite } from '@electric-sql/pglite';
+import { readFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const db=new PGlite();
+const sql=await readFile(new URL('./setup.sql',import.meta.url),'utf8');
+await db.exec(`
+create role anon;
+create role authenticated;
+create schema auth;
+create schema storage;
+create table auth.users(id uuid primary key);
+create function auth.uid() returns uuid language sql stable as $$
+ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
+$$;
+create table storage.buckets(id text primary key,name text, public bool,file_size_limit bigint, allowed_mime_types text[]);
+create table storage.objects(bucket_id text,name text,owner_id text,primary key (bucket_id,name));
+alter table storage.objects enable row level security;
+create function storage.foldername(text) returns text[] language sql immutable as $$select regexp_split_to_array($1, '/')$$;
+create function storage.filename(text) returns text language sql immutable as $$select regexp_replace($1, '^.*/', '')$$;
+grant usage on schema auth,storage to anon,authenticated;
+grant select,insert,delete on storage.objects to anon,authenticated;
+`);
+await db.exec(sql);await db.exec(sql);
+const U='c0000000-0000-4000-8000-000000000001', V='c0000000-0000-4000-8000-000000000002';
+const A='a0000000-0000-4000-8000-000000000001', B='a0000000-0000-4000-8000-000000000002', C='a0000000-0000-4000-8000-000000000003', D='a0000000-0000-4000-8000-000000000004';
+const digest='a'.repeat(64), bucket='football-careers';
+await db.query('insert into auth.users values($1),($2)',[U,V]);
+const as=async(user)=>{await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user||'']);await db.exec(user?'set role authenticated':'set role anon')};
+const add=(owner,rev)=>db.query('insert into storage.objects values($1,$2,$3)',[bucket,owner+'/'+rev+'.gz',owner]);
+const commit=async(expected,rev)=>(await db.query('select public.commit_football_career($1,$2,$3) as data',[expected,rev,digest])).rows[0].data;
+const head=async()=>(await db.query('select revision,previous from public.football_career_head')).rows;
+const remove=async(owner,rev)=>(await db.query('delete from storage.objects where name=$1 returning name',[owner+'/'+rev+'.gz'])).rows.length;
+await as(U); await assert.rejects(add(V,A)); await assert.rejects(commit(null,A));
+await add(U,A); assert.equal((await commit(null,A)).ok,true);
+await add(U,B); assert.deepEqual(await commit(null,B),{ok:false});
+assert.equal((await commit(A,B)).ok,true); assert.deepEqual(await commit(A,B),{ok:true});
+assert.equal(await remove(U,A),0);assert.equal(await remove(U,B),0);
+await add(U,C);assert.equal((await commit(B,C)).prune,A);assert.equal(await remove(U,A),1);
+await as(V); assert.deepEqual(await head(),[]);assert.equal((await db.query('select name from storage.objects')).rows.length,0);
+assert.equal(await remove(U,B),0);await assert.rejects(commit(null,C));
+await add(V,D);assert.equal((await commit(null,D)).ok,true);
+await as(null);await assert.rejects(head());await assert.rejects(commit(null,A));assert.deepEqual((await db.query('select name from storage.objects')).rows,[]);
+await as(U);assert.deepEqual(await head(),[{revision:C,previous:B}]);
+console.log('SQL passed: fresh/repeat setup, auth isolation, upload scope, restore revisions, conflict, retention, no anonymous reads.');
+await db.close();

@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { careerTransport,SyncConflict } from './transport.mjs';
+import { careerTransport,SyncConflict,CloudRequestError } from './transport.mjs';
 import { CareerCloudSession } from './session.mjs';
 
 const settingsKey='football-agent-supabase-link-v1';
@@ -96,6 +96,8 @@ export function installCareerCloud(endpoint,key,root,local){
     try{remoteVersion=await session?.transport.latest();}catch{}
     if(session?.binding)conflict={version:remoteVersion||null};
     status('Bulut kaydı değişti. Hiçbir kaydın üzerine yazılmadı.');
+   }else if(error instanceof CloudRequestError){
+    status('Bulut işlemi tamamlanamadı ('+error.label+'). Kayıt bu cihazda korunuyor.');
    }else if(error?.message?.startsWith('Giriş olmadı')|| error?.message?.includes('korunuyor')){
     status(error.message);
    }else{
@@ -137,7 +139,7 @@ export function installCareerCloud(endpoint,key,root,local){
  void api.auth.getSession().then(async({data})=>{
   if(loggedInHere||busy||!data?.session?.user)return;
   busy=true;controls();
-  try{await start(data.session.user);}catch{status('Bulut kaydı şu anda kontrol edilemedi.');}
+  try{await start(data.session.user);}catch(error){status(error instanceof CloudRequestError?'Bulut kaydı kontrol edilemedi ('+error.label+').':'Bulut kaydı şu anda kontrol edilemedi.');}
   finally{busy=false;controls();if(session?.binding)schedule(0);}
  }).catch(()=>{});
  return {afterLocalSave:()=>{if(session?.binding){

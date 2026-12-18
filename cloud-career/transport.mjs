@@ -1,5 +1,12 @@
 import { Upload } from 'tus-js-client';
 export class SyncConflict extends Error {}
+export class CloudRequestError extends Error {
+ constructor(step,error){
+  super('Bulut kayıt işlemi tamamlanamadı.');
+  const raw=String(error?.code??error?.statusCode??error?.status??'');
+  this.label=step+(/^[a-z0-9_]{2,36}$/i.test(raw)?': '+raw:'');
+ }
+}
 const LIMIT=50_000_000, CHUNK=6*1024*1024, BUCKET='football-careers';
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 async function checksum(blob){
@@ -12,13 +19,16 @@ export function careerTransport(api,userId,endpoint,key){
  const path=revision=>userId+'/'+revision+'.gz';
  async function current(){
   const {data,error}=await api.from('football_career_head').select('revision,checksum').eq('user_id',userId).maybeSingle();
-  if(error)throw error;
+  if(error)throw new CloudRequestError('kayıt sorgusu',error);
   return data;
  }
  async function upload(blob,objectName){
   if(blob.size<=CHUNK){
-   const {error}=await directory.upload(objectName,blob,{contentType:'application/octet-stream',cacheControl:'0',upsert:false});
-   if(error)throw error;
+   // The SDK wraps Blob uploads in FormData and then uses the Blob's MIME,
+   // ignoring contentType. Raw bytes use the bucket's allowed octet-stream.
+   const body=await blob.arrayBuffer();
+   const {error}=await directory.upload(objectName,body,{contentType:'application/octet-stream',cacheControl:'0',upsert:false});
+   if(error)throw new CloudRequestError('dosya gönderimi',error);
    return;
   }
   const {data,error}=await api.auth.getSession();
@@ -33,7 +43,7 @@ export function careerTransport(api,userId,endpoint,key){
     headers:{authorization:'Bearer '+data.session.access_token,apikey:key},
     storeFingerprintForResuming:false,
     metadata:{bucketName:BUCKET,objectName,contentType:'application/octet-stream',cacheControl:'0'},
-    onError:reject,onSuccess:resolve,
+    onError:error=>reject(new CloudRequestError('büyük dosya gönderimi',{status:error?.originalResponse?.getStatus?.()})),onSuccess:resolve,
    });
    task.start();
   });
@@ -47,7 +57,7 @@ export function careerTransport(api,userId,endpoint,key){
     if(!head)return null;
     if(!uuid.test(head.revision))throw new Error('Bulut kayıt sürümü geçersiz.');
     const {data:blob,error}=await directory.download(path(head.revision));
-    if(error){if(retry===0&&(await current())?.revision!==head.revision)continue;throw error;}
+    if(error){if(retry===0&&(await current())?.revision!==head.revision)continue;throw new CloudRequestError('dosya açma',error);}
     if(!blob?.size||blob.size>LIMIT||await checksum(blob)!==head.checksum)
       throw new Error('Bulut kaydı doğrulanamadı. Cihazdaki kariyer korunuyor.');
     return {blob,version:head.revision};
@@ -75,7 +85,7 @@ export function careerTransport(api,userId,endpoint,key){
    }
    const revision=pending.revision;
    const {data,error}=await api.rpc('commit_football_career',{p_expected:expected,p_revision:revision,p_checksum:hash});
-   if(error)throw error;
+   if(error)throw new CloudRequestError('kayıt onayı',error);
    pending=undefined;
    if(!data?.ok){
     await directory.remove([path(revision)]).catch(()=>{});
